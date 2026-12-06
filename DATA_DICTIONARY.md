@@ -188,8 +188,8 @@ These are **device, browser and identity-match attributes**. Only 24.4% of trans
 
 1. **Join:** `train_transaction` ⟕ `train_identity` on `TransactionID` (left join). Add `has_identity = 1` for matched rows; unmatched rows keep NaN identity features.
 2. **Drop:** `TransactionID` (identifier), `isFraud` (target), near-constant V columns.
-3. **Derive:** time features from `TransactionDT`; `log1p(TransactionAmt)`; OS/browser/resolution from identity strings; per-V-block missing counts.
-4. **Encode:** low-cardinality categoricals one-hot; high-cardinality (`card1`, `addr1`, email domains, `id_02`) frequency/target encoding fitted on training folds only.
+3. **Derive:** time features from `TransactionDT`; `log1p(TransactionAmt)`; missing-value counts; past-only history counts per card, address, email domain, device and customer id; an amount residual (all defined in section 5).
+4. **Encode:** low-cardinality categoricals are ordinal-encoded; high-cardinality ones (`card1`, `addr1`, email domains, `DeviceInfo`, `id_30`, `id_31`, `id_33`) use frequency encoding fitted on the training split only. Numeric NaN is kept for tree models.
 5. **Never fit** an encoder, imputer or aggregate on the validation/test set.
 
 ### Reading a fraud rate correctly
@@ -223,3 +223,27 @@ So:
 The same trap appears with `ProductCD`: `W` has the lowest rate (2.04%) but the
 largest share of fraud (43.4%), because it has 439,670 transactions. Always show
 the group size, and prefer a confidence interval when the group is small.
+
+---
+
+## 5. Columns added by this project (24)
+
+These columns are created by `Notebooks/data_analysis/03_cleaning_and_feature_engineering.ipynb` (or `scripts_folder/scripts/data_analysis/prepare_clean_data.py`) and are present in `data/cleaned/*_cleaned.csv`.
+
+| Column | Definition | Notes |
+|---|---|---|
+| `has_identity` | 1 if the transaction has a row in the identity table, else 0 | absence is informative |
+| `tx_hour` | `(TransactionDT // 3600) % 24` | `TransactionDT` counts seconds from an unknown start, so hour and weekday are relative **(inferred)** |
+| `tx_dow` | `(TransactionDT // 86400) % 7` | same caveat |
+| `log_amount` | `log1p(TransactionAmt)` | tames the heavy right tail |
+| `amount_is_round` | 1 if the amount has no cents | |
+| `identity_missing_count` | number of missing values among the `id_*` columns, `DeviceType` and `DeviceInfo` | |
+| `v_missing_count` | number of missing values among `V1`-`V339` | |
+| `<entity>_count_1d` | number of **earlier** transactions of the same entity in the previous 24 hours | entities: `card1`, `addr1`, `P_emaildomain`, `DeviceInfo`, `uid`; missing if the entity key is missing |
+| `<entity>_count_7d` | same, previous 7 days | |
+| `<entity>_days_since_prev` | days since the entity's previous transaction | missing for the first transaction of an entity |
+| `amt_residual` | `log_amount` minus the amount predicted by a Ridge model from card, address, distance, `C`, `D` and time columns | model fitted on the training split only |
+| `amt_abs_residual` | absolute value of `amt_residual` | how unusual the amount is for this kind of transaction |
+| `uid` | key built from `card1`, `addr1` and `day - D1` (day number minus `D1`), a rough customer id | `D1` counts days back to the card's first transaction, so `day - D1` is constant for one customer. Used only to build history features; **not** a model input |
+
+History features only look at earlier rows, and a leakage test in notebook 03 checks that the history of early rows does not change when later rows are added.

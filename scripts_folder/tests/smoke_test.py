@@ -1,6 +1,6 @@
 """Smoke test of the contracts. Run after prepare_clean_data.py and train_model.py:
 
-    python tests/smoke_test.py
+    python scripts_folder/tests/smoke_test.py
 """
 import sys
 from pathlib import Path

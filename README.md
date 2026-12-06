@@ -1,13 +1,61 @@
 # Fraud Detection Project (IEEE-CIS)
 
-Binary fraud classifier for card transactions (IEEE-CIS style). The training data has 590,540 transactions, of which 20,663 are fraud (3.50%). Because the real test set is a **later period** with no labels, model selection is done on a **chronological** validation split (never a random shuffle), and the holdout is reported once.
+Binary fraud classifier for card transactions (IEEE-CIS Kaggle data), built for the DEPI Data Science & AI track. The training data has 590,540 transactions, of which 20,663 are fraud (3.50%). The real test set is a **later period** with no labels, so model selection uses a **chronological** validation split (never a random shuffle).
 
-The project is intentionally tutorial-first and **CSV-only**:
+The project is **CSV-only** and notebook-first:
 
-- `data/raw/` holds the four original Kaggle CSV files.
-- `data/cleaned/` holds cleaned, feature-engineered CSVs (`train/valid/holdout/test`).
-- Notebooks are self-contained tutorials (they do **not** import project scripts).
-- `scripts_folder/` contains a standalone, scriptable mirror of the pipeline (`src/` package + scripts + smoke test).
+- `data/raw/` holds the four original Kaggle CSV files (not committed).
+- `data/cleaned/` holds the cleaned, feature-engineered CSVs (`train/valid/holdout/test`), rebuilt by the code.
+- `Notebooks/` are self-contained tutorials. They do **not** import the project scripts.
+- `scripts_folder/` is a scriptable mirror of the same pipeline (`src/` package, two scripts, a smoke test).
+
+## Status and team
+
+| Part | Status |
+|---|---|
+| Data loading, EDA, cleaning, feature engineering (`Notebooks/data_analysis/`) | Finished |
+| Preprocessing, baselines, stratified CV, SMOTE comparison, tuning (`Notebooks/machine_learning/`) | Finished |
+| `scripts_folder/` pipeline and contract functions (`predict_proba`, `validate_schema`, `load_processed`, `compute_metrics`, reference `decide`, `threshold_sweep`, `explain`) | Written; run it once on the real data and check the numbers (see "Check your run") |
+| Drift analysis, final model, calibration | **Open: done by teammates** (see `TEAM_TASKS.md`) |
+| Evaluation, explanation, risk bands and cost analysis | **Open: teammates** |
+| Streamlit dashboard (`app.py`) | **Open: stub only** |
+| README, model card, evaluation report, cost assumptions, slides | Open |
+
+The data and baseline work (member 1) is finished. Four members remain. Who does what is in [`TEAM_TASKS.md`](TEAM_TASKS.md).
+
+## Quick start
+
+Run from the repository root.
+
+```bash
+pip install -r requirements.txt
+```
+
+Put the four Kaggle CSVs in `data/raw/` (see `data/README.md`). Then choose one way to build everything.
+
+**Option A: notebooks (explained step by step)**
+
+| Order | Notebook | Writes |
+|---|---|---|
+| 1 | `Notebooks/data_analysis/01_data_loading_and_quality.ipynb` | `reports/missing_summary.csv`, `reports/data_audit.json`, a figure in `reports/figures/` |
+| 2 | `Notebooks/data_analysis/02_exploratory_analysis.ipynb` | nine `eda_*.png` figures in `reports/figures/` |
+| 3 | `Notebooks/data_analysis/03_cleaning_and_feature_engineering.ipynb` | `data/cleaned/*_cleaned.csv`, `reports/data_audit.json`, `amount_residual_by_class.png` |
+| 4 | `Notebooks/machine_learning/01_preprocessing.ipynb` | `models/preprocessor.joblib`, `feature_columns.json`, `train_medians.npy`, `input_template.csv` |
+| 5 | `Notebooks/machine_learning/02_baselines_updated.ipynb` | `models/baselines/*.joblib`, `models/tuned_xgb_undersample.joblib`, `models/tuned_best_params.json`, `reports/baseline_comparison.csv`, `reports/baseline_metrics.json`, `reports/tuning_results.csv`, baseline and tuned figures |
+
+Run them in this order, each from top to bottom. Notebook 3 (history features) and notebook 5 (SMOTE and tuning) are the slow ones.
+
+**Option B: scripts (one command per stage)**
+
+```bash
+python scripts_folder/scripts/data_analysis/prepare_clean_data.py      # raw CSVs -> data/cleaned + models/amount_residual.joblib
+python scripts_folder/scripts/machine_learning/train_model.py          # champion + calibration + predictions + demo CSV
+python scripts_folder/tests/smoke_test.py                              # contract checks
+```
+
+The scripts do not redo the baseline comparison or the hyper-parameter search. They read the tuned parameters from `models/tuned_best_params.json` (written by notebook 5) and fall back to the same best configuration stored in `scripts_folder/src/config.py`.
+
+**What is committed and what is not.** The cleaned data (about 1.5 GB) and the `.joblib` model files are rebuilt by running the code and are ignored by git. Figures, JSON, CSV reports and `.npy` files are small and should be committed after a run. Share the `.joblib` files through a release asset or a shared drive.
 
 ## Data (4 CSV files)
 
@@ -18,24 +66,24 @@ The project is intentionally tutorial-first and **CSV-only**:
 | `test_transaction.csv` | 506,691 x 393 | same transaction fields, no label | later period |
 | `test_identity.csv` | 141,907 x 41 | identity for test period | `id-01..id-38` renamed to `id_01..id_38` before merge |
 
-Identity is left-joined on `TransactionID` so every transaction is kept. `has_identity` records whether an identity row existed (absence can be informative).
+Identity is left-joined on `TransactionID` so every transaction is kept. `has_identity` records whether an identity row existed.
 
-## Chronological split (no leakage)
+## Chronological split
 
-Split is by `TransactionDT` (time proxy), not random:
+Split by `TransactionDT` (a time proxy), not at random:
 
 | Split | Rows | Fraud rate | Purpose |
 |---|---:|---:|---|
-| Train | 413,378 | 3.52% | fit encoders/model |
-| Validation | 59,054 | 3.49% | select model/threshold (time-ordered) |
-| Holdout | 118,108 | 3.44% | final report (touched once) |
-| Test (Kaggle) | 506,691 | n/a | later-period scoring only (no labels) |
+| Train | 413,378 | 3.52% | fit encoders and models |
+| Validation | 59,054 | 3.49% | select model, thresholds, calibration |
+| Holdout | 118,108 | 3.44% | final report |
+| Test (Kaggle) | 506,691 | n/a | later-period scoring only |
 
-Why not random split? Fraud is time-dependent and entities repeat. Random mixing inflates metrics. In this project, stratified CV is optimistic (~0.69 PR-AUC) vs chronological validation (~0.58-0.61) vs holdout (~0.49-0.52).
+Random mixing inflates metrics because fraud is time-dependent and entities repeat. Here, stratified CV is optimistic (about 0.69 PR-AUC) compared with chronological validation (about 0.58-0.61) and the holdout (about 0.49-0.52).
 
-## Feature engineering (cleaned CSVs)
+## Feature engineering
 
-`data/cleaned/*_cleaned.csv` contains the merged/cleaned data plus engineered features. Added columns (24): `has_identity` + 23 engineered features:
+`data/cleaned/*_cleaned.csv` holds the merged data plus 24 added columns (`has_identity` + 23 engineered). Full definitions are in section 5 of `DATA_DICTIONARY.md`.
 
 | Group | Columns |
 |---|---|
@@ -45,26 +93,25 @@ Why not random split? Fraud is time-dependent and entities repeat. Random mixing
 | Past-only history (5 entities x 3) | `<entity>_count_1d`, `<entity>_count_7d`, `<entity>_days_since_prev` for `card1`, `addr1`, `P_emaildomain`, `DeviceInfo`, `uid` |
 | Amount residual | `amt_residual`, `amt_abs_residual` |
 
-History features are computed using past rows only (no future leakage). The amount residual model is fit on train only.
+History features use earlier rows only (a leakage test checks this). The amount residual model is fitted on train only.
 
-## Preprocessing / feature matrix
+## Preprocessing
 
-- Feature selection is defined by `models/feature_columns.json` (454 model features total: 418 numeric, 25 low-cardinality categorical, 11 high-cardinality categorical; dropped: `TransactionDT`, `TransactionID`, `V107`, `isFraud`, `uid`).
-- Low-cardinality categoricals are ordinal-encoded; high-cardinality categoricals use train-frequency encoding.
-- Trees can use raw NaN values; a median-filled matrix (train medians only, `models/train_medians.npy`) is used for models that require filled input (e.g. logistic regression / resampled XGBoost).
-- `models/preprocessor.joblib` and `models/input_template.csv` are saved for consistent scoring.
+- The feature list is stored in `models/feature_columns.json` (454 model features: 418 numeric, 25 low-cardinality categorical, 11 high-cardinality categorical; dropped: `TransactionDT`, `TransactionID`, `V107`, `isFraud`, `uid`).
+- Low-cardinality categoricals are ordinal-encoded. High-cardinality categoricals use train-frequency encoding.
+- Trees keep raw NaN values. A median-filled copy (train medians, `models/train_medians.npy`) is used for models that need filled input (logistic regression, resampled XGBoost, the tuned model).
 
-## Model selection rule (important)
+## Model selection rule
 
-- **Primary metric:** validation PR-AUC (best for rare fraud / imbalanced data).
-- **Also reported:** ROC-AUC (ranking ability) — shown alongside PR-AUC, but not used to override PR-AUC when they disagree.
-- **Holdout:** reported once, never used for selection/tuning.
-- **Accuracy is not used** (a majority-class model is ~96.5% accurate but catches no fraud).
+- **Primary metric:** validation PR-AUC. ROC-AUC is reported next to it but never overrides it.
+- **Holdout:** reported for every model, but not used to pick a model, a threshold or a hyper-parameter. Selection uses validation and forward-chaining time blocks.
+- **Accuracy is not used.** A majority-class model is about 96.5% accurate and catches no fraud.
+- Under-sampled models give scores that are **not calibrated probabilities**. Calibrate on validation before using them as probabilities or in cost calculations.
 
-## Results (from saved artifacts)
+## Results (from saved notebook artifacts)
 
-### Baseline comparison (chronological validation selection)
-Source: `reports/baseline_comparison.csv` / `reports/baseline_metrics.json` (best baseline by validation PR-AUC = `xgb_undersample`).
+### Baselines (selection by validation PR-AUC)
+Source: `reports/baseline_comparison.csv`, `reports/baseline_metrics.json`.
 
 | Model | Val PR-AUC | Val ROC-AUC | Holdout PR-AUC | Holdout ROC-AUC | Fit (s) |
 |---|---:|---:|---:|---:|---:|
@@ -79,58 +126,17 @@ Source: `reports/baseline_comparison.csv` / `reports/baseline_metrics.json` (bes
 | decision_tree | 0.4029 | 0.8360 | 0.3569 | 0.8061 | 174.9 |
 | dummy | 0.0349 | 0.5000 | 0.0344 | 0.5000 | 0.0 |
 
-**Interpretation:** PR-AUC and ROC-AUC leaders differ (`xgb_undersample` wins PR-AUC; `hist_gradient_boosting` wins ROC-AUC). We choose by PR-AUC. Resampling/SMOTE gave no meaningful gain over class weighting (and SMOTENC was much slower).
+PR-AUC and ROC-AUC leaders differ (`xgb_undersample` wins PR-AUC, `hist_gradient_boosting` wins ROC-AUC); we choose by PR-AUC. SMOTE-NC gave no gain over under-sampling and was about 35x slower.
 
-### Tuned model (selected by time-aware CV + chronological validation)
-Source: `models/tuned_best_params.json` (`xgb_undersample`, tuned).
+### Tuned model (random search, 40 trials, re-checked on time blocks)
+Source: `models/tuned_best_params.json`.
 
-- Params: `n_estimators=200, max_depth=8, learning_rate=0.1, subsample=1.0, colsample_bytree=0.5, min_child_weight=1, reg_lambda=5.0`, `under_ratio=0.1`
+- Parameters: `n_estimators=200, max_depth=8, learning_rate=0.1, subsample=1.0, colsample_bytree=0.5, min_child_weight=1, reg_lambda=5.0`, `under_ratio=0.1`
 - Validation: PR-AUC **0.6109**, ROC-AUC **0.9267**
-- Holdout (reported once): PR-AUC **0.5051**, ROC-AUC **0.9012**
+- Holdout: PR-AUC **0.5051**, ROC-AUC **0.9012**
 
-### Final drift-pruned + calibrated model (holdout reported once)
-Source: `models/final_config.json` / `reports/final_metrics.json`.
-
-- Model: XGBoost (under-sampled, tuned), drift-pruned (10 columns dropped), median-filled input
-- Calibration: isotonic, fit on forward-chaining OOF scores (train+valid); thresholds chosen on calibrated OOF scores
-- Holdout: PR-AUC **0.5239**, ROC-AUC **0.9131** (Brier raw 0.02364 -> calibrated 0.02198)
-- Example operating points (holdout): `capacity_1pct` threshold 0.8585 -> precision 0.879, recall 0.260, flagged 1,200; `f2` threshold 0.1207 -> precision 0.323, recall 0.659
-
-## Notebooks (tutorials)
-
-Data analysis (`notebooks/data_analysis/`):
-- `01_data_loading_and_quality.ipynb` — load/merge, schema/quality checks, missingness, duplicates/outliers, basic distributions.
-- `02_exploratory_analysis.ipynb` — fraud behavior/EDA visuals and grouped rates.
-- `03_cleaning_and_feature_engineering.ipynb` — cleaning, chronological split, feature engineering, write cleaned CSVs.
-
-Machine learning (`notebooks/machine_learning/`):
-- `01_preprocessing.ipynb` — build preprocessing/feature matrix (fit on train only).
-
-Notebooks do not import from `scripts_folder/`.
-
-## Scripts (standalone mirror)
-
-Run from the project root (`Fraud_Detection_Project/`):
-
-```bash
-pip install -r requirements.txt
-
-# 1) Build cleaned CSVs + amount-residual artifact
-python scripts_folder/scripts/data_analysis/prepare_clean_data.py
-
-# 2) Train champion + calibrate + write model/report artifacts
-python scripts_folder/scripts/machine_learning/train_model.py
-
-# 3) Smoke test (contracts/end-to-end checks)
-python scripts_folder/tests/smoke_test.py
-```
-
-Key code:
-- `scripts_folder/src/` — config, features, preprocessing, data loading, model/calibration/metrics/decision/explain utilities.
-- `scripts_folder/scripts/data_analysis/prepare_clean_data.py` — raw CSVs -> `data/cleaned/*.csv` + residual model.
-- `scripts_folder/scripts/machine_learning/train_model.py` — trains/calibrates/writes model + predictions/demo artifacts (see script header for exact outputs).
-
-> Note: the `scripts_folder` pipeline is the script/package mirror; the notebooks document the same concepts step-by-step. If you change modeling logic, keep the corresponding notebook/script artifacts consistent.
+### Reference result of the project owner (notebooks not in this repository)
+The owner's drift-pruned and calibrated model reached a holdout PR-AUC of 0.5239 and ROC-AUC of 0.9131 (10 drifting columns dropped, isotonic calibration on forward-chaining out-of-fold scores, Brier 0.02364 raw to 0.02198 calibrated). The drift and final-evaluation notebooks are deliberately **not committed**, so the teammates in charge of that stage build their own and compare against this target. Treat this paragraph as a reference, not as a reproducible result of the repository.
 
 ## Dashboard (Streamlit)
 
@@ -138,51 +144,44 @@ Key code:
 streamlit run app.py
 ```
 
-Pages:
-- **Score a transaction** — manual form scoring with a saved baseline model and adjustable threshold.
-- **Model performance** — baseline comparison and holdout metrics/plots.
-- **Data insights** — Plotly charts (class balance, amount/time patterns, drift, category rates, missingness).
-- **About** — dataset and validation notes.
+`app.py` is currently a stub. Planned pages: upload and score, risk bands with a threshold slider and cost model, explanation of single transactions, model metrics, data insights. The dashboard must call the project functions (`from src.model import predict_proba`, and so on) and use local artifacts only.
 
-The dashboard uses local saved artifacts/models and cleaned CSVs. It does not import project training scripts.
-
-## Project structure (actual)
+## Repository structure
 
 ```text
-Fraud_Detection_Project/
-├── app.py
+DEPI_Final_Project/
+├── app.py                    # Streamlit stub
 ├── README.md
+├── TEAM_TASKS.md             # who does what from here
 ├── DATA_DICTIONARY.md
 ├── requirements.txt
-├── .streamlit/
-│   └── config.toml
+├── .streamlit/config.toml
+├── Project_Doc/              # planning, literature review, requirements (PDF)
 ├── data/
 │   ├── README.md
 │   ├── raw/                  # 4 Kaggle CSVs (not committed)
-│   └── cleaned/              # train/valid/holdout/test cleaned CSVs (rebuilt)
-├── notebooks/
-│   ├── data_analysis/
-│   │   ├── 01_data_loading_and_quality.ipynb
-│   │   ├── 02_exploratory_analysis.ipynb
-│   │   └── 03_cleaning_and_feature_engineering.ipynb
-│   ├── machine_learning/
-│   │   └── 01_preprocessing.ipynb
-│   └── old/
-├── models/                   # saved preprocessors/models/configs (rebuilt)
-├── reports/                  # metrics/figures/summaries (rebuilt)
+│   └── cleaned/              # rebuilt, not committed
+├── Notebooks/
+│   ├── data_analysis/        # 01, 02, 03
+│   └── machine_learning/     # 01_preprocessing, 02_baselines_updated
+├── models/                   # created by the notebooks / scripts
+├── reports/                  # metrics and figures created by the notebooks / scripts
 └── scripts_folder/
     ├── README_scripts.md
     ├── requirements.txt
-    ├── scripts/
-    │   ├── data_analysis/prepare_clean_data.py
-    │   └── machine_learning/train_model.py
+    ├── scripts/{data_analysis,machine_learning}/
     ├── src/
     └── tests/smoke_test.py
 ```
 
-## Limitations / next steps
+## Check your run
 
-- The dashboard form cannot reconstruct true customer history for a single manual row; production scoring should compute history features from real prior transactions.
-- Fraud patterns drift over time; recalibrate/monitor thresholds on recent data.
-- The Kaggle test set has no labels (scoring only).
-- Next steps: cost-sensitive threshold tuning by business segment, monitoring, and deployment hardening.
+After running the scripts on the real data, the tuned model should land close to the notebook numbers (holdout PR-AUC about 0.50). A large gap means a difference between the notebook and the script that must be found before anyone builds on the script.
+
+## Limitations
+
+- A single uploaded row has no customer history. For an uploaded file, history features are computed inside the uploaded batch, so scores differ slightly from training-time scores.
+- Fraud patterns drift over time: the validation-to-holdout drop (about 0.61 to 0.50 PR-AUC) is larger than the gap between the top models. Recalibrate and monitor thresholds on recent data.
+- The Kaggle test set has no labels.
+- Cost values used for risk decisions are assumptions, not bank-validated figures. No claims are made about Egyptian banking data.
+- Feature names are anonymised (V, C, D, M, id columns), so explanations say "factor X influenced the model", never a business reason.

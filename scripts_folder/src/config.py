@@ -1,7 +1,8 @@
 """Paths and constants. Nothing else in the project hard-codes a path."""
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parents[1]
+# src/config.py -> src -> scripts_folder -> project root (where data/, models/, reports/ live)
+BASE_DIR = Path(__file__).resolve().parents[2]
 RAW_DIR = BASE_DIR / "data" / "raw"
 CLEAN_DIR = BASE_DIR / "data" / "cleaned"
 DEMO_DIR = BASE_DIR / "data" / "demo"
@@ -29,7 +30,7 @@ MODEL_FILE = "tuned_xgb_undersample.joblib"
 TUNED_PARAMS_FILE = "tuned_best_params.json"
 CALIBRATOR_FILE = "calibrator.joblib"
 RESIDUAL_FILE = "amount_residual.joblib"
-FINAL_CONFIG_FILE = "final_config.json"
+CHAMPION_CONFIG_FILE = "champion_config.json"   # written by train_model.py (not the drift notebooks' final_config.json)
 
 # Text columns: read as strings, never parsed as numbers.
 TEXT_COLUMNS = [

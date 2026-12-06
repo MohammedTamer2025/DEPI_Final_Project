@@ -11,4 +11,7 @@ Pages
 * Data insights       : interactive EDA charts built with Plotly
 * About               : dataset, split and limitations
 """
-# will be done after finishing the scripts needed for the project
+# TODO (M5, dashboard owner): build the pages above.
+# The functions they need already exist in scripts_folder/src (see TEAM_TASKS.md):
+#   predict_proba, validate_schema, compute_metrics, decide, threshold_sweep, explain.
+# Add `sys.path.insert(0, "scripts_folder")` at the top, then `from src.model import predict_proba`.
