@@ -1,0 +1,27 @@
+# Large data files (download separately)
+data/raw/*
+!data/raw/.gitkeep
+
+# Cleaned data is rebuilt from the raw CSVs and is ~1.5 GB
+data/cleaned/*
+!data/cleaned/.gitkeep
+
+# Fitted artefacts (rebuilt by the scripts)
+models/*.joblib
+models/*.csv
+models/baselines/*
+
+# Streamlit secrets
+.streamlit/secrets.toml
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.venv/
+venv/
+
+# MLflow
+mlruns/
+mlartifacts/
