@@ -7,9 +7,9 @@ Output: data/cleaned/*_cleaned.csv   (train / valid / holdout / test, feature-re
 
 Run from the project root:
 
-    python scripts/data_analysis/prepare_clean_data.py
+    python scripts_folder/scripts/data_analysis/prepare_clean_data.py
 
-Same steps and same code as notebooks/03_cleaning_and_feature_engineering.ipynb
+Same steps and same code as Notebooks/data_analysis/03_cleaning_and_feature_engineering.ipynb
 (the shared functions live in src/features.py and src/data.py).
 """
 from __future__ import annotations

@@ -1,1 +1,10 @@
-will be full figures and the charts of notebook 2 , 3 in Data Analysis
+This folder is filled by the notebooks and scripts. Run them, then commit the PNG files.
+
+Notebook 01 data loading : first_look_amount_outliers.png
+Notebook 02 EDA          : eda_class_distribution, eda_amount_by_class, eda_daily_fraud,
+                           eda_fraud_rate_categories, eda_email_domains, eda_identity_coverage,
+                           eda_hour_weekday, eda_missingness, eda_train_test_drift (.png)
+Notebook 03 cleaning     : amount_residual_by_class.png
+ML 02 baselines          : baseline_cv_vs_holdout, baseline_feature_importance_top20,
+                           baseline_pr_roc, baseline_confusion_best,
+                           tuned_feature_importance_top20 (.png)

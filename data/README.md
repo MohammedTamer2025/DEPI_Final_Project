@@ -21,7 +21,7 @@ data/
 
 ## Build the cleaned data
 
-From the project root (`Fraud_Detection_Project/`):
+From the repository root:
 
 ```bash
 python scripts_folder/scripts/data_analysis/prepare_clean_data.py
@@ -49,4 +49,6 @@ python scripts_folder/scripts/machine_learning/train_model.py
 streamlit run app.py
 ```
 
-The notebooks in `notebooks/data_analysis/` walk through the same cleaning and feature engineering step by step.
+The notebooks in `Notebooks/data_analysis/` walk through the same cleaning and feature engineering step by step. Running notebooks 01 to 03 gives the same cleaned CSVs as the script; running the ML notebooks writes the models into `models/` and the figures into `reports/figures/`.
+
+The demo file `data/demo/demo_2000.csv` (2,000 consecutive raw holdout rows for the dashboard) is written by `train_model.py`.
