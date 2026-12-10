@@ -15,11 +15,11 @@ The project is **CSV-only** and notebook-first:
 |---|---|
 | Data loading, EDA, cleaning, feature engineering (`Notebooks/data_analysis/`) | Finished |
 | Preprocessing, baselines, stratified CV, SMOTE comparison, tuning (`Notebooks/machine_learning/`) | Finished |
-| `scripts_folder/` pipeline and contract functions (`predict_proba`, `validate_schema`, `load_processed`, `compute_metrics`, reference `decide`, `threshold_sweep`, `explain`) | Written; run it once on the real data and check the numbers (see "Check your run") |
-| Drift analysis, final model, calibration | **Open: done by teammates** (see `TEAM_TASKS.md`) |
-| Evaluation, explanation, risk bands and cost analysis | **Open: teammates** |
-| Streamlit dashboard (`app.py`) | **Open: stub only** |
-| README, model card, evaluation report, cost assumptions, slides | Open |
+| `scripts_folder/` pipeline and contract functions (`predict_proba`, `validate_schema`, `load_processed`, `compute_metrics`, `decide`, `threshold_sweep`, `explain`) | Finished; verified on the real data (champion holdout PR-AUC 0.5030 — notebook said 0.5051) |
+| Drift analysis, final model, calibration | Finished (`scripts_folder/scripts/machine_learning/drift_and_final_model.py`): adversarial AUC 0.9839, drop-k = 20, Platt calibration; see `model_card.md` |
+| Evaluation, explanation, risk bands and cost analysis | Finished (`evaluation_report.md`, `cost_assumptions.md`, `reports/metrics_table.csv`) |
+| Streamlit dashboard (`app.py`) | Finished (upload & score, risk bands with slider, single-row SHAP, metrics, insights) |
+| README, model card, evaluation report, cost assumptions, slides | Docs finished; slides open |
 
 The data and baseline work (member 1) is finished. Four members remain. Who does what is in [`TEAM_TASKS.md`](TEAM_TASKS.md).
 
@@ -28,7 +28,7 @@ The data and baseline work (member 1) is finished. Four members remain. Who does
 Run from the repository root.
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt   # requires Python >= 3.12 (pinned versions need it)
 ```
 
 Put the four Kaggle CSVs in `data/raw/` (see `data/README.md`). Then choose one way to build everything.
@@ -50,7 +50,10 @@ Run them in this order, each from top to bottom. Notebook 3 (history features) a
 ```bash
 python scripts_folder/scripts/data_analysis/prepare_clean_data.py      # raw CSVs -> data/cleaned + models/amount_residual.joblib
 python scripts_folder/scripts/machine_learning/train_model.py          # champion + calibration + predictions + demo CSV
-python scripts_folder/tests/smoke_test.py                              # contract checks
+python scripts_folder/scripts/machine_learning/drift_and_final_model.py # drift analysis + final model (overwrites predictions with final scores)
+python scripts_folder/scripts/machine_learning/evaluate_model.py       # metrics table, PR curve, calibration check, error analysis
+python scripts_folder/tests/smoke_test.py                              # contract checks (needs the artifacts above)
+python scripts_folder/tests/test_decision_metrics.py                   # unit tests (no artifacts needed)
 ```
 
 The scripts do not redo the baseline comparison or the hyper-parameter search. They read the tuned parameters from `models/tuned_best_params.json` (written by notebook 5) and fall back to the same best configuration stored in `scripts_folder/src/config.py`.
@@ -135,6 +138,16 @@ Source: `models/tuned_best_params.json`.
 - Validation: PR-AUC **0.6109**, ROC-AUC **0.9267**
 - Holdout: PR-AUC **0.5051**, ROC-AUC **0.9012**
 
+### Final drift-pruned model (this repository, reproducible)
+
+Source: `models/final_config.json`, `reports/drift_summary.json`, `reports/metrics_table.csv`; details in `model_card.md` and `evaluation_report.md`.
+
+- Adversarial validation inside train: **AUC 0.9839** (very strong temporal drift). Drop-k experiment chose **k = 20** by validation PR-AUC (0.6148 vs 0.6109 at k = 0; forward-chaining block 0.5823).
+- Calibration: Platt vs isotonic tied on second-half validation Brier (0.022240 vs 0.022242) → Platt kept.
+- Holdout (reported once after freezing): PR-AUC **0.5029**, ROC-AUC 0.8989 — essentially the champion's 0.5030, so pruning is neutral on this holdout while improving validation.
+- At the capacity-1% threshold (0.876, from validation): precision 0.895, recall 0.246, 1,116 flagged. At the F2 threshold (0.143): precision 0.368, recall 0.539. At the min-cost threshold (0.016, assumptions in `cost_assumptions.md`): precision 0.105, recall 0.873, 33,679 flagged.
+- Inference: `predict_proba` scores 1,000 rows in 1.20 s with the final artifacts.
+
 ### Reference result of the project owner (notebooks not in this repository)
 The owner's drift-pruned and calibrated model reached a holdout PR-AUC of 0.5239 and ROC-AUC of 0.9131 (10 drifting columns dropped, isotonic calibration on forward-chaining out-of-fold scores, Brier 0.02364 raw to 0.02198 calibrated). The drift and final-evaluation notebooks are deliberately **not committed**, so the teammates in charge of that stage build their own and compare against this target. Treat this paragraph as a reference, not as a reproducible result of the repository.
 
@@ -144,13 +157,13 @@ The owner's drift-pruned and calibrated model reached a holdout PR-AUC of 0.5239
 streamlit run app.py
 ```
 
-`app.py` is currently a stub. Planned pages: upload and score, risk bands with a threshold slider and cost model, explanation of single transactions, model metrics, data insights. The dashboard must call the project functions (`from src.model import predict_proba`, and so on) and use local artifacts only.
+`app.py` implements all planned pages by importing the project functions from `scripts_folder/src` (`validate_schema`, `predict_proba`, `decide`, `threshold_sweep`, `review_queue`, `compute_metrics`, `explain`): upload & score a CSV, risk bands with a threshold slider showing live TP/FP/FN and assumed cost, single-row SHAP explanation, model metrics from `models/final_config.json`, and data insights over the demo file. Until the model artifacts exist it runs in a clearly labelled MOCK mode with synthetic demo data.
 
 ## Repository structure
 
 ```text
 DEPI_Final_Project/
-├── app.py                    # Streamlit stub
+├── app.py                    # Streamlit dashboard (M5)
 ├── README.md
 ├── TEAM_TASKS.md             # who does what from here
 ├── DATA_DICTIONARY.md

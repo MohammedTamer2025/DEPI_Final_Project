@@ -30,7 +30,13 @@ MODEL_FILE = "tuned_xgb_undersample.joblib"
 TUNED_PARAMS_FILE = "tuned_best_params.json"
 CALIBRATOR_FILE = "calibrator.joblib"
 RESIDUAL_FILE = "amount_residual.joblib"
-CHAMPION_CONFIG_FILE = "champion_config.json"   # written by train_model.py (not the drift notebooks' final_config.json)
+CHAMPION_CONFIG_FILE = "champion_config.json"   # written by train_model.py
+# Final (drift-pruned) artifacts, written by drift_and_final_model.py.
+# When present, FraudModel prefers them over the champion artifacts.
+FINAL_MODEL_FILE = "final_xgb_undersample.joblib"
+FINAL_MASK_FILE = "final_feature_mask.json"
+FINAL_CALIBRATOR_FILE = "final_calibrator.joblib"
+FINAL_CONFIG_FILE = "final_config.json"
 
 # Text columns: read as strings, never parsed as numbers.
 TEXT_COLUMNS = [
