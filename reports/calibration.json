@@ -1,0 +1,22 @@
+{
+  "method": "Platt scaling on logit(score), fitted on validation",
+  "brier_validation": {
+    "raw": 0.020573533511149628,
+    "calibrated": 0.019778107022337073
+  },
+  "brier_holdout": {
+    "raw": 0.024805558267843555,
+    "calibrated": 0.023161921736736396
+  },
+  "mean_score_validation": {
+    "raw": 0.05456199496984482,
+    "calibrated": 0.03489257367818909,
+    "actual_fraud_rate": 0.034900260778270735
+  },
+  "mean_score_holdout": {
+    "raw": 0.05836855247616768,
+    "calibrated": 0.037316962699682404,
+    "actual_fraud_rate": 0.034409184813899145
+  },
+  "note": "holdout numbers are for reporting only; nothing was fitted on them"
+}
