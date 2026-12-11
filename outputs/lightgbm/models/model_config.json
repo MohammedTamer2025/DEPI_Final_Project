@@ -1,0 +1,28 @@
+{
+    "model_name": "LightGBM",
+    "champion_id": "LGBM_010_Subsampling",
+    "validation_ap": 0.666001406895392,
+    "n_estimators": 4000,
+    "n_features": 455,
+    "scale_pos_weight": 27.46147358274595,
+    "parameters": {
+        "objective": "binary",
+        "n_estimators": 4000,
+        "learning_rate": 0.05,
+        "num_leaves": 63,
+        "max_depth": 12,
+        "min_child_samples": 100,
+        "reg_lambda": 5.0,
+        "colsample_bytree": 0.8,
+        "subsample": 0.8,
+        "subsample_freq": 1,
+        "scale_pos_weight": 27.46147358274595,
+        "random_state": 42,
+        "n_jobs": -1,
+        "verbosity": -1
+    },
+    "training_data": "Train + Validation",
+    "test_used_for_training": false,
+    "random_state": 42,
+    "training_time_seconds": 191.2
+}

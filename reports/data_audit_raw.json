@@ -1,0 +1,17 @@
+{
+  "train_rows": 413378,
+  "valid_rows": 59054,
+  "holdout_rows": 118108,
+  "test_rows": 506691,
+  "train_columns": 435,
+  "fraud_count": 20663,
+  "fraud_rate": 0.03499000914417313,
+  "identity_coverage_train": 0.2442391709283029,
+  "identity_coverage_test": 0.28006615471756946,
+  "train_dt_min": 86400,
+  "train_dt_max": 15811131,
+  "test_dt_min": 18403224,
+  "test_dt_max": 34214345,
+  "cutoff_train_valid": 10437998,
+  "cutoff_valid_holdout": 12192853
+}

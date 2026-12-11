@@ -25,3 +25,14 @@ venv/
 # MLflow
 mlruns/
 mlartifacts/
+
+# Large model weights, numpy arrays, and CatBoost temp folders
+*.pkl
+*.cbm
+*.npy
+*.joblib
+catboost_tmp/
+catboost_info/
+
+# Local VS Code settings
+.vscode/

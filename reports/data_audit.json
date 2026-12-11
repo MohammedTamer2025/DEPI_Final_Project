@@ -1,0 +1,22 @@
+{
+  "full_rows": 590540,
+  "full_fraud_count": 20663,
+  "full_fraud_rate": 0.03499000914417313,
+  "train_rows": 413378,
+  "valid_rows": 59054,
+  "holdout_rows": 118108,
+  "test_rows": 506691,
+  "train_columns": 458,
+  "fraud_count": 14538,
+  "fraud_rate": 0.03516878014795175,
+  "valid_fraud_rate": 0.034900260778270735,
+  "holdout_fraud_rate": 0.034409184813899145,
+  "identity_coverage_train": 0.2658849769460397,
+  "identity_coverage_test": 0.28006615471756946,
+  "train_dt_min": 86400,
+  "train_dt_max": 10437996,
+  "test_dt_min": 18403224,
+  "test_dt_max": 34214345,
+  "cutoff_train_valid": 10437998,
+  "cutoff_valid_holdout": 12192853
+}
