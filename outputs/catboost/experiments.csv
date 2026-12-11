@@ -1,0 +1,2 @@
+experiment_id,train_ap,valid_ap,valid_auc,best_iteration,train_time_seconds,parameters
+CB_002_Depth7_Reg8,0.91532,0.68262,0.94086,2999,706.65,"depth=7, l2_leaf_reg=8.0, lr=0.03"

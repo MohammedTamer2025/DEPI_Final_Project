@@ -1,0 +1,11 @@
+{
+    "experiment_id": "CB_002_Depth7_Reg8",
+    "best_iteration": 2999,
+    "valid_ap": 0.68262,
+    "valid_auc": 0.94086,
+    "parameters": {
+        "depth": 7,
+        "l2_leaf_reg": 8.0,
+        "learning_rate": 0.03
+    }
+}

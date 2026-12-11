@@ -1,0 +1,6 @@
+experiment_id,key_changes,best_iteration,train_ap,valid_ap,overfit_gap,train_time_sec,lift_over_baseline
+XGB_001_Baseline,"Default hist baseline (depth=6, lr=0.05, n_est=3000)",1527,0.92445,0.60046,0.32399,224.18,0.0
+XGB_002_Shallow_Trees,"max_depth=4, min_child_weight=5",2172,0.808469,0.58412,0.224349,271.82,-0.01634
+XGB_003_Subsample_Reg,"subsample=0.8, colsample=0.8, lambda=5, alpha=0.1",2985,0.99657,0.631473,0.365097,501.09,0.031013
+XGB_004_5000_Trees,"Exp 003 + n_estimators=5000, early_stop=150",4996,0.999976,0.645317,0.354659,701.93,0.044857
+XGB_005_6000_Trees,"Exp 004 + n_estimators=6000, early_stop=200",5994,1.0,0.649873,0.350127,939.1,0.049413
