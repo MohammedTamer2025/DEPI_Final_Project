@@ -7,7 +7,8 @@ Run every command from the **repository root** (the folder that contains `data/`
 ```bash
 pip install -r requirements.txt
 python scripts_folder/scripts/data_analysis/prepare_clean_data.py
-python scripts_folder/scripts/machine_learning/train_model.py
+python scripts_folder/scripts/machine_learning/train_ensemble.py
+python scripts_folder/scripts/machine_learning/evaluate_model.py
 python scripts_folder/tests/smoke_test.py
 ```
 
@@ -18,8 +19,11 @@ python scripts_folder/tests/smoke_test.py
 | Script | Input | Main outputs |
 |---|---|---|
 | `scripts/data_analysis/prepare_clean_data.py` | `data/raw/*.csv` | `data/cleaned/{train,valid,holdout,test}_cleaned.csv`, `models/amount_residual.joblib`, `reports/missing_summary.csv`, `reports/data_audit.json` |
-| `scripts/machine_learning/train_model.py` | cleaned CSVs, `models/tuned_best_params.json` (optional) | `models/preprocessor.joblib`, `feature_columns.json`, `train_medians.npy`, `input_template.csv`, `tuned_xgb_undersample.joblib`, `calibrator.joblib`, `champion_config.json`; `reports/predictions_valid.csv`, `reports/predictions_holdout.csv`, `reports/calibration.json`; `data/demo/demo_2000.csv` |
-| `tests/smoke_test.py` | the files above | pass or fail for each contract function |
+| `scripts/machine_learning/train_model.py` | cleaned CSVs, `models/tuned_best_params.json` (optional) | legacy single XGBoost: `tuned_xgb_undersample.joblib`, `calibrator.joblib`, `champion_config.json`; predictions and demo CSV |
+| `scripts/machine_learning/train_ensemble.py` | cleaned CSVs, `outputs/ensemble/ensemble_config.json` | **champion**: `models/ensemble_lgbm.joblib`, `ensemble_catboost.cbm`, `ensemble_calibrator.joblib`, `ensemble_config.json`, `ensemble_categories.json`; `reports/predictions_{valid,holdout}.csv`, `reports/calibration.json`, `reports/data_manifest.json`; `data/demo/demo_2000.csv` |
+| `scripts/machine_learning/evaluate_model.py` | the prediction CSVs above | `reports/metrics_table.csv`, `reports/figures/{pr_curve,roc_curve,reliability}_holdout.png`, `reports/error_analysis_{fp,fn}.csv` |
+| `tests/smoke_test.py` | the artifacts above | pass or fail for each contract function |
+| `tests/test_decision_metrics.py` | synthetic arrays | unit tests for `compute_metrics` and the M4 decision helpers |
 
 ## The functions teammates call (`src/`)
 
@@ -27,18 +31,26 @@ python scripts_folder/tests/smoke_test.py
 |---|---|---|
 | `load_processed()` -> X, y, splits | `src/data.py` | done |
 | `validate_schema(raw_df)` -> (ok, report) | `src/data.py` | done |
-| `predict_proba(raw_df)` -> array (preprocessing and calibration inside) | `src/model.py` | M2 verifies and extends |
-| `compute_metrics(y_true, proba, threshold)` -> dict | `src/metrics.py` | M3 verifies and extends |
-| `explain(raw_df, row_ids, top_k=10)` -> DataFrame | `src/explain.py` | M3 (reference version) |
-| `decide(proba, threshold, cost_cfg)` -> DataFrame | `src/decision.py` | M4 (reference version) |
-| `threshold_sweep(y_true, proba, cost_cfg)` -> DataFrame | `src/decision.py` | M4 (reference version) |
+| `predict_proba(raw_df)` -> array (preprocessing/calibration inside; ensemble when its artifacts exist) | `src/model.py`, `src/ensemble.py` | done |
+| `compute_metrics(y_true, proba, threshold)` -> dict | `src/metrics.py` | done |
+| `explain(raw_df, row_ids, top_k=10)` -> DataFrame (ensemble SHAP or XGBoost fallback) | `src/explain.py` | done |
+| `decide(proba, threshold, cost_cfg)` -> DataFrame | `src/decision.py` | done |
+| `threshold_sweep(y_true, proba, cost_cfg)` -> DataFrame | `src/decision.py` | done |
+| `threshold_for_capacity`, `choose_threshold_by_cost`, `review_queue` | `src/decision.py` | M4 |
 
-Other files: `src/config.py` (paths and constants), `src/features.py` (feature engineering), `src/preprocessing.py` (encoders and medians), `src/calibration.py` (Platt scaling).
+Other files: `src/config.py` (paths and constants), `src/features.py` (feature engineering), `src/preprocessing.py` (encoders and medians), `src/calibration.py` (Platt scaling), `src/ensemble.py` (CatBoost + LightGBM champion).
 
 ## Notes
 
-- `train_model.py` reads the tuned parameters from `models/tuned_best_params.json` when present, otherwise from `DEFAULT_XGB_PARAMS` in `src/config.py`. The baseline comparison and the parameter search live in `Notebooks/machine_learning/02_baselines_updated.ipynb`.
-- The model is fitted on the train split only. The calibrator and the threshold are fitted on validation only. The holdout is for reporting.
-- `train_model.py` writes `champion_config.json`. It never touches a `final_config.json` written by the drift and final-evaluation notebooks.
+- `train_ensemble.py` is the champion trainer. It fits CatBoost and LightGBM on train only (early stopping on validation), chooses the blend weight on validation PR-AUC, then calibrates on validation only. The holdout is reported once.
+- Reproducing a different cleaned build without overwriting the champion:
+  `train_ensemble.py --data-dir other/cleaned --out-dir runs/legacy_cleaned --skip-demo`,
+  then `evaluate_model.py --run-dir runs/legacy_cleaned --data-dir other/cleaned`.
+  `--device auto|gpu|cpu` controls the CatBoost device (`auto` tries GPU then CPU and
+  logs why it fell back). Each run writes `reports/data_manifest.json` with row counts,
+  fraud counts, time ranges, file sizes and SHA-256 hashes of the cleaned inputs.
+- `train_model.py` is the earlier single-XGBoost path with tuned parameters; it still works as a fallback and writes `champion_config.json`.
+- The model is fitted on the train split only. The calibrator and the thresholds are fitted on validation only. The holdout is for reporting.
+- Cost values are assumptions (`cost_assumptions.md`): missed fraud = transaction amount, review = 5, default capacity = 1%.
 - For an uploaded file, history features are computed inside the uploaded batch, so scores differ slightly from the training-time scores.
-- Check that the first run on the real data gives a tuned holdout PR-AUC near 0.50 (the notebook value is 0.505).
+- Check that the first run on the real data gives a holdout PR-AUC near the reported value in `evaluation_report.md`.

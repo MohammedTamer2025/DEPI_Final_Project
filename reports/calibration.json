@@ -1,0 +1,12 @@
+{
+  "method": "platt",
+  "brier_validation": {
+    "raw": 0.018748049262734618,
+    "calibrated": 0.01820113212510399
+  },
+  "brier_holdout": {
+    "raw": 0.022198788940190287,
+    "calibrated": 0.02226155227189517
+  },
+  "note": "holdout numbers are for reporting only; nothing was fitted on them"
+}

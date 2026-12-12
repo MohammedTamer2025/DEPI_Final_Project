@@ -1,5 +1,11 @@
 # Team tasks: what is left
 
+> **Status:** all four remaining parts (M2–M5) are implemented in this repository.
+> The champion is the **CatBoost + LightGBM ensemble** (`0.25 / 0.75`, Platt calibration)
+> built by `scripts_folder/scripts/machine_learning/train_ensemble.py`; holdout PR-AUC is
+> **0.5344** (ROC-AUC 0.9095). See `evaluation_report.md`, `model_card.md` and
+> `cost_assumptions.md`. The task lists below are kept as the original contracts.
+
 The data analysis and baseline modelling (member 1) are finished: cleaned data, features, baselines, the SMOTE comparison and hyper-parameter tuning. Four members remain: **M2, M3, M4, M5**. The member-1 owner is available as reviewer.
 
 Read `README.md` first, then run the pipeline once (README, "Quick start"). The code you call is in `scripts_folder/src/` (see `scripts_folder/README_scripts.md`).
@@ -7,11 +13,11 @@ Read `README.md` first, then run the pipeline once (README, "Quick start"). The 
 ## Assumptions to know before you start
 
 - The split is 70 / 10 / 20 by `TransactionDT` (train / validation / holdout), not 70 / 15 / 15.
-- The champion so far is the tuned XGBoost with under-sampling, not LightGBM. Holdout PR-AUC is about 0.50.
-- Under-sampled scores are not true probabilities. The calibrator (`calibrator.joblib`) fixes that and is fitted on validation only.
+- The champion is the CatBoost + LightGBM ensemble; the earlier tuned XGBoost with under-sampling is the fallback. Holdout PR-AUC of the champion is about 0.53.
+- Model scores are calibrated on validation (Platt) before they are used as probabilities.
 - The holdout is for the final report. No threshold, calibration or parameter is chosen on it.
 - All cost values are assumptions. No claims about Egyptian banking data. Features are anonymised.
-- The drift-analysis and final-model notebooks are intentionally **not in the repository**: M2 builds them.
+- Drift analysis is out of scope for this delivery; no drift artifacts are produced.
 
 ## M2: drift, final model and packaging
 

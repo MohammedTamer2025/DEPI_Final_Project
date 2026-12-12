@@ -7,10 +7,14 @@ scipy==1.18.0
 scikit-learn==1.9.0
 imbalanced-learn==0.14.2
 xgboost==3.4.1
+lightgbm==4.7.0
+catboost==1.2.10
 cloudpickle==3.1.3
 
 # Tracking / deployment
-streamlit==1.59.0
+# 1.68+ is required: 1.59's custom gzip middleware is incompatible with Starlette >= 1.5
+# (FastAPI needs starlette>=1.6), which made st.image / st.download_button return HTTP 500.
+streamlit==1.68.0
 
 # Visualisation / notebooks
 matplotlib==3.11.0

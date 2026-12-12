@@ -1,0 +1,151 @@
+{
+  "adversarial_validation": {
+    "scheme": "train vs holdout rows, XGBoost, StratifiedKFold(3), 150,000 rows per side",
+    "roc_auc_mean": 0.9585791461452818,
+    "roc_auc_std": 0.0004517733188761759,
+    "note": "0.50 means the periods look identical; a higher AUC means drift"
+  },
+  "dropped_columns": [
+    "M8",
+    "M1",
+    "D11",
+    "V330",
+    "M2",
+    "P_emaildomain_count_7d",
+    "id_31_freq",
+    "id_13",
+    "V324",
+    "addr1_count_7d"
+  ],
+  "drop_top": 10,
+  "recency_half_life_days": null,
+  "selection_rule": "mean PR-AUC over chronological validation + 3 forward-chaining blocks inside the train split",
+  "model_config": {
+    "subsample": 1.0,
+    "reg_lambda": 5.0,
+    "n_estimators": 200,
+    "min_child_weight": 1,
+    "max_depth": 8,
+    "learning_rate": 0.1,
+    "colsample_bytree": 0.5,
+    "under_ratio": 0.1
+  },
+  "drop_grid": [
+    {
+      "drop_top": 0,
+      "columns_kept": 454,
+      "val_pr_auc": 0.60625,
+      "block1": 0.64145,
+      "block2": 0.51018,
+      "block3": 0.61425,
+      "time_mean": 0.59303,
+      "fit_time_s": 32.6
+    },
+    {
+      "drop_top": 10,
+      "columns_kept": 444,
+      "val_pr_auc": 0.61392,
+      "block1": 0.64652,
+      "block2": 0.52291,
+      "block3": 0.6275,
+      "time_mean": 0.60271,
+      "fit_time_s": 30.5
+    },
+    {
+      "drop_top": 20,
+      "columns_kept": 434,
+      "val_pr_auc": 0.60907,
+      "block1": 0.63857,
+      "block2": 0.52587,
+      "block3": 0.61685,
+      "time_mean": 0.59759,
+      "fit_time_s": 30.3
+    },
+    {
+      "drop_top": 40,
+      "columns_kept": 414,
+      "val_pr_auc": 0.6013,
+      "block1": 0.63105,
+      "block2": 0.51619,
+      "block3": 0.60919,
+      "time_mean": 0.58943,
+      "fit_time_s": 28.1
+    }
+  ],
+  "recency_grid": [
+    {
+      "half_life": "none",
+      "val_pr_auc": 0.61392,
+      "block1": 0.64652,
+      "block2": 0.52291,
+      "block3": 0.6275,
+      "time_mean": 0.60271,
+      "weight_q25": 1.0,
+      "weight_q50": 1.0,
+      "weight_q75": 1.0,
+      "fit_time_s": 30.9
+    },
+    {
+      "half_life": "90 days",
+      "val_pr_auc": 0.61953,
+      "block1": 0.63753,
+      "block2": 0.52075,
+      "block3": 0.62324,
+      "time_mean": 0.60026,
+      "weight_q25": 0.47402,
+      "weight_q50": 0.6022,
+      "weight_q75": 0.78342,
+      "fit_time_s": 29.9
+    },
+    {
+      "half_life": "30 days",
+      "val_pr_auc": 0.6215,
+      "block1": 0.63891,
+      "block2": 0.52389,
+      "block3": 0.62543,
+      "time_mean": 0.60243,
+      "weight_q25": 0.10651,
+      "weight_q50": 0.21839,
+      "weight_q75": 0.48083,
+      "fit_time_s": 28.4
+    }
+  ],
+  "validation": {
+    "pr_auc": 0.6139188022195171,
+    "roc_auc": 0.9231934541396433,
+    "precision": 0.426147077309868,
+    "recall": 0.6579330422125182,
+    "f2": 0.5933835112900403,
+    "brier": 0.02046446777201539,
+    "accuracy": 0.9571409218681207,
+    "tn": 55167,
+    "fp": 1826,
+    "fn": 705,
+    "tp": 1356,
+    "flagged": 3182,
+    "missed": 705,
+    "fp_per_1000": 30.920852101466455,
+    "recall_at_precision_80": 0.4492964580300825,
+    "top_1pct_precision": 0.923728813559322
+  },
+  "holdout": {
+    "pr_auc": 0.5058045702327855,
+    "roc_auc": 0.8995456022792834,
+    "precision": 0.3249931637954608,
+    "recall": 0.5848917322834646,
+    "f2": 0.5042426813746288,
+    "brier": 0.024541955702514606,
+    "accuracy": 0.9439157381379754,
+    "tn": 109107,
+    "fp": 4937,
+    "fn": 1687,
+    "tp": 2377,
+    "flagged": 7314,
+    "missed": 1687,
+    "fp_per_1000": 41.800724760388796,
+    "recall_at_precision_80": 0.3302165354330709,
+    "top_1pct_precision": 0.8831498729889924
+  },
+  "holdout_threshold": 0.19084857404232025,
+  "tuned_reference_holdout_pr_auc": 0.5051492638991683
+}
