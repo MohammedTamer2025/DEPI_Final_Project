@@ -32,6 +32,13 @@ CALIBRATOR_FILE = "calibrator.joblib"
 RESIDUAL_FILE = "amount_residual.joblib"
 CHAMPION_CONFIG_FILE = "champion_config.json"   # written by train_model.py (not the drift notebooks' final_config.json)
 
+# Ensemble champion (CatBoost + LightGBM), written by train_ensemble.py.
+ENSEMBLE_LGBM_FILE = "ensemble_lgbm.joblib"
+ENSEMBLE_CATBOOST_FILE = "ensemble_catboost.cbm"
+ENSEMBLE_CALIBRATOR_FILE = "ensemble_calibrator.joblib"
+ENSEMBLE_CONFIG_FILE = "ensemble_config.json"
+ENSEMBLE_CATEGORIES_FILE = "ensemble_categories.json"
+
 # Text columns: read as strings, never parsed as numbers.
 TEXT_COLUMNS = [
     "ProductCD", "card4", "card6", "P_emaildomain", "R_emaildomain",

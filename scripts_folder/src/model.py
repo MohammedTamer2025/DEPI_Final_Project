@@ -10,6 +10,7 @@ import pandas as pd
 
 from .config import (CALIBRATOR_FILE, FEATURE_COLUMNS_FILE, MEDIANS_FILE, MODEL_FILE,
                      MODELS_DIR, PREPROCESSOR_FILE, RESIDUAL_FILE)
+from .ensemble import EnsembleModel, ensemble_ready
 from .features import engineer_features
 from .preprocessing import impute_with_medians
 
@@ -48,7 +49,10 @@ class FraudModel:
 
 
 @lru_cache(maxsize=1)
-def get_model() -> FraudModel:
+def get_model():
+    """Ensemble champion when its artifacts exist; legacy XGBoost otherwise."""
+    if ensemble_ready():
+        return EnsembleModel()
     return FraudModel()
 
 

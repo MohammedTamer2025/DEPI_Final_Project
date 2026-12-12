@@ -34,5 +34,12 @@ mlartifacts/
 catboost_tmp/
 catboost_info/
 
+# Regenerated evaluation outputs (rebuilt by train_ensemble.py / evaluate_model.py)
+reports/predictions_*.csv
+reports/train_ensemble.log
+
+# Legacy/reproduction runs written with --out-dir (models, predictions, logs)
+runs/
+
 # Local VS Code settings
 .vscode/

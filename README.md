@@ -15,11 +15,11 @@ The project is **CSV-only** and notebook-first:
 |---|---|
 | Data loading, EDA, cleaning, feature engineering (`Notebooks/data_analysis/`) | Finished |
 | Preprocessing, baselines, stratified CV, SMOTE comparison, tuning (`Notebooks/machine_learning/`) | Finished |
-| `scripts_folder/` pipeline and contract functions (`predict_proba`, `validate_schema`, `load_processed`, `compute_metrics`, reference `decide`, `threshold_sweep`, `explain`) | Written; run it once on the real data and check the numbers (see "Check your run") |
-| Drift analysis, final model, calibration | **Open: done by teammates** (see `TEAM_TASKS.md`) |
-| Evaluation, explanation, risk bands and cost analysis | **Open: teammates** |
-| Streamlit dashboard (`app.py`) | **Open: stub only** |
-| README, model card, evaluation report, cost assumptions, slides | Open |
+| `scripts_folder/` pipeline and contract functions (`predict_proba`, `validate_schema`, `load_processed`, `compute_metrics`, `decide`, `threshold_sweep`, `explain`) | Finished |
+| Final champion (CatBoost + LightGBM ensemble), calibration, risk/cost thresholds | Finished |
+| Evaluation, explanation, risk bands and cost analysis | Finished |
+| Streamlit dashboard (`app.py`) | Finished |
+| README, model card, evaluation report, cost assumptions | Finished |
 
 The data and baseline work (member 1) is finished. Four members remain. Who does what is in [`TEAM_TASKS.md`](TEAM_TASKS.md).
 
@@ -49,11 +49,20 @@ Run them in this order, each from top to bottom. Notebook 3 (history features) a
 
 ```bash
 python scripts_folder/scripts/data_analysis/prepare_clean_data.py      # raw CSVs -> data/cleaned + models/amount_residual.joblib
-python scripts_folder/scripts/machine_learning/train_model.py          # champion + calibration + predictions + demo CSV
+python scripts_folder/scripts/machine_learning/train_ensemble.py       # champion + calibration + predictions + demo CSV
+python scripts_folder/scripts/machine_learning/evaluate_model.py       # metrics table, PR/reliability figures, error analysis
 python scripts_folder/tests/smoke_test.py                              # contract checks
 ```
 
-The scripts do not redo the baseline comparison or the hyper-parameter search. They read the tuned parameters from `models/tuned_best_params.json` (written by notebook 5) and fall back to the same best configuration stored in `scripts_folder/src/config.py`.
+The scripts do not redo the baseline comparison or the hyper-parameter search. `train_ensemble.py` rebuilds the CatBoost + LightGBM champion from the cleaned CSVs; it reads the feature list and categorical columns from `outputs/ensemble/ensemble_config.json` (written by `Notebooks/machine_learning/06_Ensemble.ipynb`).
+
+Useful trainer flags: `--data-dir` / `--out-dir` point at another cleaned build and
+write a separate `models/` + `reports/` set, `--device {auto,gpu,cpu}` controls the
+CatBoost device (`auto` tries the GPU and falls back to CPU with a logged reason), and
+`--skip-demo` protects `data/demo/demo_2000.csv`. Every run writes
+`reports/data_manifest.json` (rows, fraud counts, time ranges, file sizes, SHA-256),
+so the exact cleaned files behind a score are recorded. `evaluate_model.py` takes the
+matching `--run-dir` / `--data-dir`.
 
 **What is committed and what is not.** The cleaned data (about 1.5 GB) and the `.joblib` model files are rebuilt by running the code and are ignored by git. Figures, JSON, CSV reports and `.npy` files are small and should be committed after a run. Share the `.joblib` files through a release asset or a shared drive.
 
@@ -135,8 +144,20 @@ Source: `models/tuned_best_params.json`.
 - Validation: PR-AUC **0.6109**, ROC-AUC **0.9267**
 - Holdout: PR-AUC **0.5051**, ROC-AUC **0.9012**
 
+### Champion: CatBoost + LightGBM ensemble
+Source: `models/ensemble_config.json`, `reports/metrics_table.csv`, `evaluation_report.md`.
+
+- Recipe: `0.25 * CatBoost + 0.75 * LightGBM` (weight chosen on validation PR-AUC), Platt calibration on validation.
+- Fitted on train only (early stopping on validation); holdout scored once.
+- Validation: PR-AUC **0.6627**, ROC-AUC **0.9392**.
+- **Holdout: PR-AUC 0.5344, ROC-AUC 0.9095**, Brier 0.02226.
+- Operating points from validation: minimum cost (0.0278) catches 80.8% of holdout fraud at 16.7% precision; 1% capacity (0.9157) gives 89.9% precision at 21.8% recall; F2 (0.1309) gives 39.2% precision at 58.7% recall.
+- Base models on the same validation split: CatBoost 0.6252, LightGBM 0.6589.
+
+This improves on the tuned single XGBoost (holdout PR-AUC 0.5051) and is fully reproducible with `train_ensemble.py`. Cost values are assumptions (see `cost_assumptions.md`).
+
 ### Reference result of the project owner (notebooks not in this repository)
-The owner's drift-pruned and calibrated model reached a holdout PR-AUC of 0.5239 and ROC-AUC of 0.9131 (10 drifting columns dropped, isotonic calibration on forward-chaining out-of-fold scores, Brier 0.02364 raw to 0.02198 calibrated). The drift and final-evaluation notebooks are deliberately **not committed**, so the teammates in charge of that stage build their own and compare against this target. Treat this paragraph as a reference, not as a reproducible result of the repository.
+The owner's drift-pruned and calibrated model reached a holdout PR-AUC of 0.5239 and ROC-AUC of 0.9131. The drift and final-evaluation notebooks are deliberately **not committed**. Treat this paragraph as a historical reference, not as a reproducible result of the repository; the cleaned data has since been rebuilt, so older numbers move.
 
 ## Dashboard (Streamlit)
 
@@ -144,15 +165,20 @@ The owner's drift-pruned and calibrated model reached a holdout PR-AUC of 0.5239
 streamlit run app.py
 ```
 
-`app.py` is currently a stub. Planned pages: upload and score, risk bands with a threshold slider and cost model, explanation of single transactions, model metrics, data insights. The dashboard must call the project functions (`from src.model import predict_proba`, and so on) and use local artifacts only.
+Pages: **Score transactions** (upload a CSV or the 2,000-row demo slice, adjust the threshold, see risk bands, live precision/recall and the cost model, and per-row contributions), **Review queue** (ranked by expected loss = probability x amount), **Model metrics** (validation/holdout table, PR curve, reliability curve, champion config), **Data insights**, and **About**.
+
+The dashboard calls the project functions (`predict_proba`, `decide`, `review_queue`, `explain`) and reads only local artifacts. If the ensemble artifacts are missing it shows the exact command that rebuilds them instead of crashing.
 
 ## Repository structure
 
 ```text
 DEPI_Final_Project/
-├── app.py                    # Streamlit stub
+├── app.py                    # Streamlit dashboard (5 pages)
 ├── README.md
-├── TEAM_TASKS.md             # who does what from here
+├── TEAM_TASKS.md             # task contracts
+├── model_card.md             # champion card
+├── evaluation_report.md      # M3 report
+├── cost_assumptions.md       # M4 assumptions
 ├── DATA_DICTIONARY.md
 ├── requirements.txt
 ├── .streamlit/config.toml
@@ -160,23 +186,24 @@ DEPI_Final_Project/
 ├── data/
 │   ├── README.md
 │   ├── raw/                  # 4 Kaggle CSVs (not committed)
-│   └── cleaned/              # rebuilt, not committed
+│   ├── cleaned/              # rebuilt, not committed
+│   └── demo/                 # demo_2000.csv for the dashboard
 ├── Notebooks/
 │   ├── data_analysis/        # 01, 02, 03
-│   └── machine_learning/     # 01_preprocessing, 02_baselines_updated
-├── models/                   # created by the notebooks / scripts
-├── reports/                  # metrics and figures created by the notebooks / scripts
+│   └── machine_learning/     # 01 .. 06 (06 = ensemble champion)
+├── models/                   # artifacts rebuilt by the scripts
+├── reports/                  # metrics, figures, predictions
 └── scripts_folder/
     ├── README_scripts.md
     ├── requirements.txt
     ├── scripts/{data_analysis,machine_learning}/
     ├── src/
-    └── tests/smoke_test.py
+    └── tests/
 ```
 
 ## Check your run
 
-After running the scripts on the real data, the tuned model should land close to the notebook numbers (holdout PR-AUC about 0.50). A large gap means a difference between the notebook and the script that must be found before anyone builds on the script.
+After running the scripts on the real data, `train_ensemble.py` should land close to the numbers in `evaluation_report.md` (validation PR-AUC about 0.66, holdout about 0.53). A large gap means a difference between the script and the documented recipe that must be found before anyone builds on it.
 
 ## Limitations
 

@@ -51,4 +51,21 @@ streamlit run app.py
 
 The notebooks in `Notebooks/data_analysis/` walk through the same cleaning and feature engineering step by step. Running notebooks 01 to 03 gives the same cleaned CSVs as the script; running the ML notebooks writes the models into `models/` and the figures into `reports/figures/`.
 
-The demo file `data/demo/demo_2000.csv` (2,000 consecutive raw holdout rows for the dashboard) is written by `train_model.py`.
+The demo file `data/demo/demo_2000.csv` (2,000 consecutive raw holdout rows for the dashboard) is written by `train_ensemble.py`. See `data/demo/README.md`: it is a dashboard slice, not training data.
+
+## Reproducing an older cleaned build
+
+`train_ensemble.py` accepts explicit folders, so a second cleaned version can be
+scored without overwriting the champion:
+
+```bash
+python scripts_folder/scripts/machine_learning/train_ensemble.py \
+    --data-dir path/to/other/cleaned --out-dir runs/legacy_cleaned --skip-demo
+python scripts_folder/scripts/machine_learning/evaluate_model.py \
+    --run-dir runs/legacy_cleaned --data-dir path/to/other/cleaned
+```
+
+Each run writes `reports/data_manifest.json` with row counts, fraud counts, time
+ranges, file sizes and SHA-256 hashes, so the exact cleaned files behind a score
+are recorded. `runs/` is ignored by git; copy the small comparison tables into
+`reports/` if they should be committed.

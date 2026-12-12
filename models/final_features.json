@@ -1,0 +1,16 @@
+{
+  "dropped": [
+    "M8",
+    "M1",
+    "D11",
+    "V330",
+    "M2",
+    "P_emaildomain_count_7d",
+    "id_31_freq",
+    "id_13",
+    "V324",
+    "addr1_count_7d"
+  ],
+  "keep_columns": 444,
+  "note": "These names are dropped before fitting the final preprocessor"
+}
