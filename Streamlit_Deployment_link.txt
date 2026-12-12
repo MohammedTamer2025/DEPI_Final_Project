@@ -1,0 +1,3 @@
+Demo Deployment link by streamlit: https://q8io2dkkmrlnh26jjojubq.streamlit.app/
+
+will do the other deployment method explained by Eng. Ahmad in session 64 very soon  insha'Allah.
